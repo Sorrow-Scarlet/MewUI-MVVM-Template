@@ -4,20 +4,15 @@ using MewUIMVVMTemplate.Services;
 using MewUIMVVMTemplate.ViewModels;
 using MewUIMVVMTemplate.Views;
 
-// Here for hot reload reflection
-#if DEBUG
-[assembly: System.Reflection.Metadata.MetadataUpdateHandler(
-    typeof(Aprillz.MewUI.HotReload.MewUiMetadataUpdateHandler)
-)]
+// CS0122 for previous hotreload...removed
 
-#endif
 namespace MewUIMVVMTemplate;
 
 class Program
 {
     // Icon & Title change here
     public static IconSource Icon { get; set; } = IconSource.FromResource<MainView>("app.ico");
-    public static string Title { get; set; } = "MewUIMVVMTemplate";
+    public static string Title { get; set; } = "MewUI MVVM Template";
 
     [STAThread]
     static void Main()
@@ -37,13 +32,15 @@ class Program
         var view = new MainView(new MainVM());
         // Use new Window() to create a normal window
         // NOTE: While using NativeCustomWindow
-        // DO NOT ADD PADDING directly to `x` or the button will glitch
-        var window = new NativeCustomWindow().OnBuild(x =>
-        {
-            x.Content(view).Resizable(480, 480);
-            x.Icon(Icon).Title(Title);
-            x.OnLoaded(() => { }).OnClosed(() => { });
-        });
+        // DO NOT ADD PADDING directly to `window` or the button will glitch
+        var window = new NativeCustomWindow()
+            .Content(view)
+            .Resizable(480, 480)
+            .Icon(Icon)
+            .Title(Title)
+            .OnLoaded(() => { })
+            .OnClosed(() => { });
+
         Application.Run(window);
     }
 }

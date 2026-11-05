@@ -5,75 +5,12 @@ using Aprillz.MewUI.Rendering;
 namespace MewUIMVVMTemplate.Views;
 
 // From MewUI Sample
+
 public class NativeCustomWindow : Window
 {
     private const double DefaultTitleBarHeight = 32;
     private const double ButtonWidth = 48;
     private const double ChromeButtonSize = 4;
-
-    private static readonly Style ChromeButtonStyle = new(typeof(Button))
-    {
-        Transitions = [Transition.Create(Control.BackgroundProperty)],
-        Setters =
-        [
-            Setter.Create(Control.BackgroundProperty, t => t.Palette.ButtonFace.WithAlpha(0)),
-            Setter.Create(Control.BorderThicknessProperty, 0.0),
-            Setter.Create(Control.CornerRadiusProperty, 0.0),
-            Setter.Create(Control.PaddingProperty, new Thickness(0)),
-        ],
-        Triggers =
-        [
-            new StateTrigger
-            {
-                Match = VisualStateFlags.Hot,
-                Setters = [Setter.Create(Control.BackgroundProperty, t => t.Palette.ButtonFace)],
-            },
-            new StateTrigger
-            {
-                Match = VisualStateFlags.Pressed,
-                Setters =
-                [
-                    Setter.Create(
-                        Control.BackgroundProperty,
-                        t => t.Palette.ButtonPressedBackground
-                    ),
-                ],
-            },
-        ],
-    };
-
-    private static readonly Style CloseButtonStyle = new(typeof(Button))
-    {
-        Transitions = [Transition.Create(Control.BackgroundProperty)],
-        Setters =
-        [
-            Setter.Create(Control.BackgroundProperty, Color.FromRgb(232, 17, 35).WithAlpha(0)),
-            Setter.Create(Control.BorderThicknessProperty, 0.0),
-            Setter.Create(Control.CornerRadiusProperty, 0.0),
-            Setter.Create(Control.PaddingProperty, new Thickness(0)),
-        ],
-        Triggers =
-        [
-            new StateTrigger
-            {
-                Match = VisualStateFlags.Hot,
-                Setters =
-                [
-                    Setter.Create(Control.BackgroundProperty, Color.FromRgb(232, 17, 35)),
-                    Setter.Create(Control.ForegroundProperty, Color.White),
-                ],
-            },
-            new StateTrigger
-            {
-                Match = VisualStateFlags.Pressed,
-                Setters =
-                [
-                    Setter.Create(Control.BackgroundProperty, Color.FromRgb(200, 12, 28)),
-                    Setter.Create(Control.ForegroundProperty, Color.White),
-                ],
-            },
-        ],
-    };
 
     private readonly Border _contentArea;
     private readonly Border _chromeBorder;
@@ -98,14 +35,84 @@ public class NativeCustomWindow : Window
         }
     }
 
+    private static Style CreateChromeButtonStyle() =>
+        new(typeof(Button))
+        {
+            Transitions = [Transition.Create(Control.BackgroundProperty)],
+            Setters =
+            [
+                Setter.Create(Control.BackgroundProperty, t => t.Palette.ButtonFace.WithAlpha(0)),
+                Setter.Create(Control.BorderThicknessProperty, 0.0),
+                Setter.Create(Control.CornerRadiusProperty, 0.0),
+                Setter.Create(Control.PaddingProperty, new Thickness(0)),
+            ],
+            Triggers =
+            [
+                new StateTrigger
+                {
+                    Match = VisualStateFlags.Hot,
+                    Setters =
+                    [
+                        Setter.Create(Control.BackgroundProperty, t => t.Palette.ButtonFace),
+                    ],
+                },
+                new StateTrigger
+                {
+                    Match = VisualStateFlags.Pressed,
+                    Setters =
+                    [
+                        Setter.Create(
+                            Control.BackgroundProperty,
+                            t => t.Palette.ButtonPressedBackground
+                        ),
+                    ],
+                },
+            ],
+        };
+
+    private static Style CreateCloseButtonStyle() =>
+        new(typeof(Button))
+        {
+            Transitions = [Transition.Create(Control.BackgroundProperty)],
+            Setters =
+            [
+                Setter.Create(Control.BackgroundProperty, Color.FromRgb(232, 17, 35).WithAlpha(0)),
+                Setter.Create(Control.BorderThicknessProperty, 0.0),
+                Setter.Create(Control.CornerRadiusProperty, 0.0),
+                Setter.Create(Control.PaddingProperty, new Thickness(0)),
+            ],
+            Triggers =
+            [
+                new StateTrigger
+                {
+                    Match = VisualStateFlags.Hot,
+                    Setters =
+                    [
+                        Setter.Create(Control.BackgroundProperty, Color.FromRgb(232, 17, 35)),
+                        Setter.Create(Control.ForegroundProperty, Color.White),
+                    ],
+                },
+                new StateTrigger
+                {
+                    Match = VisualStateFlags.Pressed,
+                    Setters =
+                    [
+                        Setter.Create(Control.BackgroundProperty, Color.FromRgb(200, 12, 28)),
+                        Setter.Create(Control.ForegroundProperty, Color.White),
+                    ],
+                },
+            ],
+        };
+
     public NativeCustomWindow()
     {
         ExtendClientAreaTitleBarHeight = DefaultTitleBarHeight;
         base.Padding = new Thickness(0);
 
-        StyleSheet = new StyleSheet();
-        StyleSheet.Define("chrome", ChromeButtonStyle);
-        StyleSheet.Define("close", CloseButtonStyle);
+        // Assigning to a Window freezes the sheet at once, so define before assigning.
+        StyleSheet = new StyleSheet()
+            .With("chrome", CreateChromeButtonStyle)
+            .With("close", CreateCloseButtonStyle);
 
         // Title text
         var titleText = new TextBlock
@@ -147,14 +154,11 @@ public class NativeCustomWindow : Window
         _controlButtons.Add(_maximizeBtn);
         _controlButtons.Add(closeBtn);
 
-        // Hide custom chrome buttons on platforms with native ones (e.g. macOS traffic lights).
-        Activated += UpdateChromeButtonVisibility;
-
         // Title bar areas
         _leftArea = new StackPanel { Orientation = Orientation.Horizontal };
         _rightArea = new StackPanel { Orientation = Orientation.Horizontal };
 
-        // Title bar — uses AlphaTextPanel to enable alpha-correct text rendering
+        // Title bar - uses AlphaTextPanel to enable alpha-correct text rendering
         // in the DWM-extended title bar region (GDI backend).
         var titleBarContent = new DockPanel().Children(
             new Border().DockRight().Child(_controlButtons),
@@ -162,21 +166,50 @@ public class NativeCustomWindow : Window
             new Border().DockLeft().Child(_leftArea),
             titleText
         );
-        this._titleBar = new AlphaTextPanel
+        _titleBar = new AlphaTextPanel
         {
             MinHeight = DefaultTitleBarHeight,
             Content = titleBarContent,
         };
+        _titleBar.SetBinding(BackgroundProperty, this, BackgroundProperty);
+
+        // Win32 turns the blank extended-titlebar area into HTCAPTION in the backend. macOS keeps
+        // movableByWindowBackground disabled so interactive content remains usable, therefore its
+        // custom drag zone must explicitly start the native window drag.
+        _titleBar.MouseDown += e =>
+        {
+            // performWindowDragWithEvent: enters AppKit's native drag loop. Starting it again
+            // for the second press prevents the managed double-click handler below from toggling
+            // maximize/restore, so only single presses may initiate a drag.
+            if (e.Button == MouseButton.Left && e.ClickCount == 1)
+            {
+                DragMove();
+                e.Handled = true;
+            }
+        };
 
         // Title bar: double-click to maximize/restore
-        this._titleBar.MouseDoubleClick += e =>
+        _titleBar.MouseDoubleClick += e =>
         {
             if (e.Button == MouseButton.Left && CanMaximize)
             {
+                if (
+                    e.GetPosition(_titleBar) is Point p
+                    && (_leftArea.Bounds.Contains(p) || _rightArea.Bounds.Contains(p))
+                )
+                {
+                    e.Handled = true;
+                    return;
+                }
+
                 if (WindowState == WindowState.Maximized)
+                {
                     Restore();
+                }
                 else
+                {
                     Maximize();
+                }
                 e.Handled = true;
             }
         };
@@ -190,7 +223,13 @@ public class NativeCustomWindow : Window
             Child = new DockPanel().Children(_titleBar.DockTop(), _contentArea),
         };
         _chromeBorder.SetBinding(Border.BorderBrushProperty, this, BorderBrushProperty);
-        base.Content = _chromeBorder;
+
+        // The chrome is a window template: Window.Content stays the real user content and is
+        // projected into the chrome through the ContentPresenter in the content area.
+        _contentArea.Child = new ContentPresenter();
+        Template = new DelegateControlTemplate<NativeCustomWindow>(
+            (window, _) => window._chromeBorder
+        );
 
         // WindowState -> glyph + chrome update
         ClientSizeChanged += _ =>
@@ -203,7 +242,6 @@ public class NativeCustomWindow : Window
         Activated += UpdateChromeAppearance;
         Deactivated += UpdateChromeAppearance;
         Loaded += OnLoaded;
-        this.WithTheme((_, _) => UpdateChromeAppearance());
     }
 
     private void OnLoaded()
@@ -224,12 +262,6 @@ public class NativeCustomWindow : Window
     /// <summary>Right area of the title bar (e.g. theme toggle).</summary>
     public StackPanel TitleBarRight => _rightArea;
 
-    public new UIElement? Content
-    {
-        get => _contentArea.Child;
-        set => _contentArea.Child = value;
-    }
-
     public new Thickness Padding
     {
         get => _contentArea.Padding;
@@ -244,6 +276,13 @@ public class NativeCustomWindow : Window
         BorderBrush = accentBorder;
 
         _titleText.Foreground = IsActive ? p.WindowText : p.DisabledText;
+    }
+
+    protected override void OnThemeChanged(Theme oldTheme, Theme newTheme)
+    {
+        base.OnThemeChanged(oldTheme, newTheme);
+
+        UpdateChromeAppearance();
     }
 
     private void UpdateChromeButtonVisibility()
@@ -286,20 +325,10 @@ public class NativeCustomWindow : Window
     {
         protected override void OnRender(IGraphicsContext context)
         {
-            base.OnRender(context);
-        }
-
-        protected override void RenderSubtree(IGraphicsContext context)
-        {
+            // The hint is plain context state that Save/Restore leaves alone, so it stays on for the
+            // content the framework draws after this; the overlay, drawn after the content, turns it off.
             context.EnableAlphaTextHint = true;
-            try
-            {
-                base.RenderSubtree(context);
-            }
-            finally
-            {
-                context.EnableAlphaTextHint = false;
-            }
+            base.OnRender(context);
         }
     }
 }

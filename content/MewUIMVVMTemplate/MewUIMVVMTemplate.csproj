@@ -24,6 +24,6 @@
 
   <!-- !!Package References!! -->
   <ItemGroup>
-    <PackageReference Include="Aprillz.MewUI" Version="0.15.1" />
+    <PackageReference Include="Aprillz.MewUI" Version="0.22.1" />
   </ItemGroup>
 </Project>
