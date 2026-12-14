@@ -24,7 +24,6 @@
 
   <!-- !!Package References!! -->
   <ItemGroup>
-    <PackageReference Include="Aprillz.MewUI" Version="0.22.1" />
     <PackageReference
       Include="Microsoft.TemplateEngine.Tasks"
       Version="*"
